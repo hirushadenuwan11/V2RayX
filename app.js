@@ -2,25 +2,36 @@ const API =
 "https://script.google.com/macros/s/AKfycbzNMRMUD8oHw5p4QiXVErBMJQopPcxjjyPpxNMP3D8lleartKuCG4xr8siBUMgmx0BEMg/exec";
 
 
-/* =====================================
+/* =========================================
    API REQUEST
-===================================== */
+========================================= */
 
 async function apiRequest(data) {
 
-    console.log("Sending API request:", data);
+    console.log("API REQUEST:", data);
 
     const response = await fetch(API, {
         method: "POST",
-        headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-        },
         body: JSON.stringify(data)
     });
 
+    console.log(
+        "HTTP STATUS:",
+        response.status
+    );
+
     const text = await response.text();
 
-    console.log("API response:", text);
+    console.log(
+        "API RESPONSE:",
+        text
+    );
+
+    if (!response.ok) {
+        throw new Error(
+            "HTTP Error: " + response.status
+        );
+    }
 
     try {
 
@@ -35,57 +46,69 @@ async function apiRequest(data) {
 }
 
 
-/* =====================================
+/* =========================================
    REGISTER
-===================================== */
+========================================= */
 
 async function register(event) {
 
     event.preventDefault();
 
-    const nameInput =
-        document.getElementById("registerName");
 
-    const emailInput =
-        document.getElementById("registerEmail");
+    const nameElement =
+        document.getElementById(
+            "registerName"
+        );
 
-    const passwordInput =
-        document.getElementById("registerPassword");
+    const emailElement =
+        document.getElementById(
+            "registerEmail"
+        );
 
-    const button =
-        document.getElementById("registerButton");
+    const passwordElement =
+        document.getElementById(
+            "registerPassword"
+        );
 
-    const message =
-        document.getElementById("registerMessage");
+    const messageElement =
+        document.getElementById(
+            "registerMessage"
+        );
+
+    const buttonElement =
+        document.getElementById(
+            "registerButton"
+        );
+
+
+    if (
+        !nameElement ||
+        !emailElement ||
+        !passwordElement
+    ) {
+
+        console.error(
+            "Register fields not found"
+        );
+
+        return;
+    }
 
 
     const name =
-        nameInput.value.trim();
+        nameElement.value.trim();
 
     const email =
-        emailInput.value.trim();
+        emailElement.value.trim();
 
     const password =
-        passwordInput.value;
+        passwordElement.value;
 
-
-    console.log("Register data:", {
-        name: name,
-        email: email,
-        passwordLength: password.length
-    });
-
-
-    /* Frontend validation */
 
     if (!name) {
 
-        showRegisterMessage(
-            "Please enter your name.",
-            false
-        );
-
-        nameInput.focus();
+        messageElement.innerText =
+            "Please enter your name.";
 
         return;
     }
@@ -93,12 +116,8 @@ async function register(event) {
 
     if (!email) {
 
-        showRegisterMessage(
-            "Please enter your email.",
-            false
-        );
-
-        emailInput.focus();
+        messageElement.innerText =
+            "Please enter your email.";
 
         return;
     }
@@ -106,12 +125,8 @@ async function register(event) {
 
     if (!password) {
 
-        showRegisterMessage(
-            "Please enter your password.",
-            false
-        );
-
-        passwordInput.focus();
+        messageElement.innerText =
+            "Please enter your password.";
 
         return;
     }
@@ -119,21 +134,20 @@ async function register(event) {
 
     if (password.length < 6) {
 
-        showRegisterMessage(
-            "Password must contain at least 6 characters.",
-            false
-        );
-
-        passwordInput.focus();
+        messageElement.innerText =
+            "Password must contain at least 6 characters.";
 
         return;
     }
 
 
-    button.disabled = true;
+    if (buttonElement) {
 
-    button.innerText =
-        "Creating account...";
+        buttonElement.disabled = true;
+
+        buttonElement.innerText =
+            "Creating account...";
+    }
 
 
     try {
@@ -153,47 +167,39 @@ async function register(event) {
 
 
         console.log(
-            "Register result:",
+            "REGISTER RESULT:",
             result
         );
 
 
         if (!result.success) {
 
-            showRegisterMessage(
+            messageElement.innerText =
                 result.message ||
-                "Registration failed.",
-                false
-            );
+                "Registration failed.";
 
-            button.disabled = false;
+            if (buttonElement) {
 
-            button.innerText =
-                "Create Account";
+                buttonElement.disabled = false;
+
+                buttonElement.innerText =
+                    "Create Account";
+            }
 
             return;
         }
 
 
-        showRegisterMessage(
-            "Account created successfully!",
-            true
+        localStorage.setItem(
+            "v2_user",
+            JSON.stringify(
+                result.user
+            )
         );
 
 
-        /* Save user */
-
-        if (result.user) {
-
-            localStorage.setItem(
-                "v2_user",
-                JSON.stringify(result.user)
-            );
-        }
-
-
-        button.innerText =
-            "Success!";
+        messageElement.innerText =
+            "Account created successfully!";
 
 
         setTimeout(function() {
@@ -212,43 +218,262 @@ async function register(event) {
         );
 
 
-        showRegisterMessage(
-            "Could not connect to the server. Check your Apps Script deployment.",
-            false
-        );
+        messageElement.innerText =
+            "Could not connect to the server. Check Apps Script deployment.";
 
 
-        button.disabled = false;
+        if (buttonElement) {
 
-        button.innerText =
-            "Create Account";
+            buttonElement.disabled = false;
+
+            buttonElement.innerText =
+                "Create Account";
+        }
     }
 }
 
 
-/* =====================================
-   REGISTER MESSAGE
-===================================== */
+/* =========================================
+   LOGIN
+========================================= */
 
-function showRegisterMessage(text, success) {
+async function login(event) {
 
-    const message =
+    event.preventDefault();
+
+
+    const emailElement =
         document.getElementById(
-            "registerMessage"
+            "loginEmail"
+        );
+
+    const passwordElement =
+        document.getElementById(
+            "loginPassword"
+        );
+
+    const messageElement =
+        document.getElementById(
+            "loginMessage"
+        );
+
+    const buttonElement =
+        document.getElementById(
+            "loginButton"
         );
 
 
-    message.innerHTML = `
-        <div class="msg ${success ? "ok" : "bad"}">
-            ${escapeHTML(text)}
-        </div>
-    `;
+    if (
+        !emailElement ||
+        !passwordElement
+    ) {
+
+        console.error(
+            "Login fields not found"
+        );
+
+        return;
+    }
+
+
+    const email =
+        emailElement.value.trim();
+
+    const password =
+        passwordElement.value;
+
+
+    if (!email) {
+
+        if (messageElement) {
+            messageElement.innerText =
+                "Please enter your email.";
+        }
+
+        return;
+    }
+
+
+    if (!password) {
+
+        if (messageElement) {
+            messageElement.innerText =
+                "Please enter your password.";
+        }
+
+        return;
+    }
+
+
+    if (buttonElement) {
+
+        buttonElement.disabled = true;
+
+        buttonElement.innerText =
+            "Logging in...";
+    }
+
+
+    try {
+
+        const result =
+            await apiRequest({
+
+                action: "login",
+
+                email: email,
+
+                password: password
+
+            });
+
+
+        console.log(
+            "LOGIN RESULT:",
+            result
+        );
+
+
+        if (!result.success) {
+
+            if (messageElement) {
+
+                messageElement.innerText =
+                    result.message ||
+                    "Invalid email or password.";
+            }
+
+
+            if (buttonElement) {
+
+                buttonElement.disabled = false;
+
+                buttonElement.innerText =
+                    "Login";
+            }
+
+            return;
+        }
+
+
+        /* Save logged-in user */
+
+        localStorage.setItem(
+            "v2_user",
+            JSON.stringify(
+                result.user
+            )
+        );
+
+
+        if (messageElement) {
+
+            messageElement.innerText =
+                "Login successful!";
+        }
+
+
+        setTimeout(function() {
+
+            window.location.href =
+                "dashboard.html";
+
+        }, 500);
+
+
+    } catch (error) {
+
+        console.error(
+            "LOGIN ERROR:",
+            error
+        );
+
+
+        if (messageElement) {
+
+            messageElement.innerText =
+                "Could not connect to the server.";
+        }
+
+
+        if (buttonElement) {
+
+            buttonElement.disabled = false;
+
+            buttonElement.innerText =
+                "Login";
+        }
+    }
 }
 
 
-/* =====================================
+/* =========================================
+   LOGOUT
+========================================= */
+
+function logout() {
+
+    localStorage.removeItem(
+        "v2_user"
+    );
+
+    window.location.href =
+        "login.html";
+}
+
+
+/* =========================================
+   CURRENT USER
+========================================= */
+
+function getCurrentUser() {
+
+    try {
+
+        const user =
+            localStorage.getItem(
+                "v2_user"
+            );
+
+        if (!user) {
+            return null;
+        }
+
+        return JSON.parse(user);
+
+    } catch (error) {
+
+        console.error(error);
+
+        return null;
+    }
+}
+
+
+/* =========================================
+   PROTECT DASHBOARD
+========================================= */
+
+function requireLogin() {
+
+    const user =
+        getCurrentUser();
+
+    if (!user) {
+
+        window.location.href =
+            "login.html";
+
+        return null;
+    }
+
+    return user;
+}
+
+
+/* =========================================
    HTML ESCAPE
-===================================== */
+========================================= */
 
 function escapeHTML(value) {
 
